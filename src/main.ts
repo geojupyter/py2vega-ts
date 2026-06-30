@@ -29,6 +29,7 @@ const OPERATOR_MAPPING: Record<string, string> = {
   Mod: "%",
   BitAnd: "&",
   BitOr: "|",
+  Pow: "**",
 };
 
 /**
@@ -61,11 +62,14 @@ const FUNCTION_MAPPING: Record<string, string> = {
 /**
  * Maps Python constants to Vega constants
  */
-const CONSTANTS_MAPPING: Record<string, number> = {
-  PI: Math.PI,
-  E: Math.E,
-  TRUE: 1,
-  FALSE: 0,
+const CONSTANTS_MAPPING: Record<string, string> = {
+  PI: "Math.PI",
+  E: "Math.E",
+  TRUE: "1",
+  FALSE: "0",
+  None: "null",
+  In: "in",
+  NotIn: "not in",
 };
 
 /**
@@ -93,7 +97,7 @@ function parseExpression(code: string): PyNode {
       return firstNode.value;
     }
 
-    return firstNode;
+    throw new Py2VegaError("Code is not a valid Python expression");
   }
 
   throw new Py2VegaError("No expression found in Python code");
@@ -199,8 +203,25 @@ class PyToVegaVisitor {
     const { left, ops, comparators } = node;
 
     if (ops.length === 1) {
-      const op = OPERATOR_MAPPING[ops[0].nodeType];
-      return `(${this.visit(left)} ${op} ${this.visit(comparators[0])})`;
+      const opType = ops[0].nodeType;
+      const leftStr = this.visit(left);
+      const rightStr = this.visit(comparators[0]);
+
+      if (opType === "In") {
+        return `(indexof(${rightStr}, ${leftStr}) != -1)`;
+      }
+
+      if (opType === "NotIn") {
+        return `(indexof(${rightStr}, ${leftStr}) == -1)`;
+      }
+
+      // default operators
+      const op = OPERATOR_MAPPING[opType];
+      if (!op) {
+        throw new Py2VegaError(`Unsupported comparison operator: ${opType}`);
+      }
+
+      return `(${leftStr} ${op} ${rightStr})`;
     }
 
     // chained: a < b < c -> (a < b) && (b < c)
@@ -284,6 +305,44 @@ class PyToVegaVisitor {
     const args = node.args.map((a: PyNode) => this.visit(a));
 
     return `${vegaFunc}(${args.join(", ")})`;
+  }
+
+  /**
+   * Visit List node
+   */
+  visitList(node: PyNode): VegaValue {
+    const elements = node.elts.map((el: PyNode) => this.visit(el));
+    return `[${elements.join(", ")}]`;
+  }
+
+  /**
+   * Visit Tuple node
+   */
+  visitTuple(node: PyNode): string {
+    const elements = node.elts.map((el: PyNode) => this.visit(el));
+    return `[${elements.join(", ")}]`;
+  }
+
+  /**
+   * Visit Dict node
+   */
+  visitDict(node: PyNode): string {
+    const { keys, values } = node;
+    const pairs: string[] = [];
+
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      const value = values[i];
+
+      if (key.nodeType === "Constant") {
+        const keyStr =
+          typeof key.value === "string" ? `'${key.value}'` : key.value;
+        const valueStr = this.visit(value);
+        pairs.push(`${keyStr}: ${valueStr}`);
+      }
+    }
+
+    return `{${pairs.join(", ")}}`;
   }
 }
 
