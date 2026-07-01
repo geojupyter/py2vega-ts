@@ -30,6 +30,8 @@ const OPERATOR_MAPPING: Record<string, string> = {
   BitAnd: "&",
   BitOr: "|",
   Pow: "**",
+  In: "in",
+  NotIn: "not in",
 };
 
 /**
@@ -68,8 +70,6 @@ const CONSTANTS_MAPPING: Record<string, string> = {
   TRUE: "1",
   FALSE: "0",
   None: "null",
-  In: "in",
-  NotIn: "not in",
 };
 
 /**
