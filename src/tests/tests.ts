@@ -361,6 +361,14 @@ test("luminance function call", () => {
   );
 });
 
+test("subscript access in conditional expression", () => {
+  assertEqual(
+    py2vega('255 if datum["$band-1"] is not None else 0'),
+    "(datum['$band-1'] !== null) ? 255 : 0",
+    "subscript access in conditional"
+  );
+});
+
 //
 // BOOLEAN LOGIC
 //
