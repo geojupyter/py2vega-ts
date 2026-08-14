@@ -2,6 +2,8 @@
  * Maps Python operators to Vega operators
  */
 export const OPERATOR_MAPPING: Record<string, string> = {
+  Is: "===",
+  IsNot: "!==",
   Eq: "==",
   NotEq: "!=",
   Lt: "<",

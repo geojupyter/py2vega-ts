@@ -128,7 +128,7 @@ class PyToVegaVisitor {
 
     if (!op) {
       throw new Py2VegaError(
-        `Unsupported binary operator: ${node.op.nodeType}`
+        `Unsupported binary operator: ${node.op.nodeType}`,
       );
     }
 
@@ -210,7 +210,7 @@ class PyToVegaVisitor {
 
     if (!op) {
       throw new Py2VegaError(
-        `Unsupported boolean operator: ${node.op.nodeType}`
+        `Unsupported boolean operator: ${node.op.nodeType}`,
       );
     }
 
@@ -222,8 +222,18 @@ class PyToVegaVisitor {
    */
   visitIfExp(node: PyNode): VegaValue {
     return `(${this.visit(node.test)} ? ${this.visit(node.body)} : ${this.visit(
-      node.orelse
+      node.orelse,
     )})`;
+  }
+
+  /**
+   * Visit Subscript node (e.g., datum["$band-1"])
+   */
+  visitSubscript(node: PyNode): VegaValue {
+    const value = this.visit(node.value);
+    const slice = this.visit(node.slice);
+
+    return `${value}[${slice}]`;
   }
 
   /**
@@ -242,7 +252,7 @@ class PyToVegaVisitor {
 
     if (node.keywords && node.keywords.length > 0) {
       throw new Py2VegaError(
-        `Keyword arguments are not supported: ${funcName}()`
+        `Keyword arguments are not supported: ${funcName}()`,
       );
     }
 
@@ -354,7 +364,7 @@ export function py2vega(pythonCode: string): VegaValue {
       throw error;
     }
     throw new Py2VegaError(
-      `Failed to parse Python code: ${(error as Error).message}`
+      `Failed to parse Python code: ${(error as Error).message}`,
     );
   }
 }
